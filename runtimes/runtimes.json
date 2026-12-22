@@ -400,5 +400,13 @@
         "arch": {
             "aarch64": "qt6-eglfs-6.6.3-aarch64.squashfs"
         }
+    },
+    "gemrb_0.9.5.squashfs": {
+        "name": "GemRB 0.9.5",
+        "default": "aarch64",
+        "arch": {
+            "aarch64": "gemrb_0.9.5.aarch64.squashfs",
+            "x86_64": "gemrb_0.9.5.x86_64.squashfs"
+        }
     }
 }
