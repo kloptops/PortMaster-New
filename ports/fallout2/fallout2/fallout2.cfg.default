@@ -1,0 +1,12 @@
+[screen]
+
+[sound]
+music_path1=sound/music/
+music_path2=data/sound/music/
+
+[ui]
+inventory_columns=2
+expand_barter_window=1
+
+[qol]
+party_loot_and_barter=1

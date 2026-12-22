@@ -1,6 +1,4 @@
 #!/bin/bash
-# Ported by Maciej Suminski <orson at orson dot net dot pl>
-# Built from https://github.com/alexbatalov/fallout2-ce
 
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 
@@ -15,39 +13,74 @@ else
 fi
 
 source $controlfolder/control.txt
-source $controlfolder/device_info.txt
-
 [ -f "${controlfolder}/mod_${CFW_NAME}.txt" ] && source "${controlfolder}/mod_${CFW_NAME}.txt"
 get_controls
 
-PORTNAME="Fallout 2"
 
-GAMEDIR=/$directory/ports/fallout2/
+GAMEDIR="/$directory/ports/fallout2"
+BINARY="fallout2-ce.${DEVICE_ARCH}"
+
+cd "$GAMEDIR"
+
 > "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
 
-cd /$directory/ports/fallout2
+# Unpack the GOG installer on the first run
+if [ -z "$(find . -maxdepth 1 -iname master.dat)" ] || [ -z "$(find . -maxdepth 1 -iname critter.dat)" ]; then
+  if [ ! -f "$controlfolder/utils/patcher.txt" ]; then
+    pm_message "This port requires the latest PortMaster to run, please go to https://portmaster.games/ for more info."
+    sleep 5
+    exit 1
+  fi
 
-for f in data critter.dat master.dat patch000.dat; do
-	if [[ ! -e "$f" ]]; then
-		echo Missing file: $f > /dev/tty0
-		sleep 5
-		printf "\033c" >> /dev/tty0
-		exit 1
-	fi
-done
+  export controlfolder DEVICE_ARCH ESUDO
+  export PATCHER_FILE="$GAMEDIR/tools/patchscript"
+  export PATCHER_GAME="Fallout 2"
+  export PATCHER_TIME="1 to 5 minutes"
+  $ESUDO chmod a+x "$PATCHER_FILE"
+  source "$controlfolder/utils/patcher.txt"
 
-$ESUDO chmod 666 /dev/uinput
-export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
-$GPTOKEYB "fallout2-ce" -c "./fallout2.gptk.$ANALOG_STICKS" -hotkey back &
-
-if [[ $whichos == *"ArkOS"* ]]; then
-  LD_PRELOAD=/usr/lib/aarch64-linux-gnu/libSDL2-2.0.so.0.10.0 ./fallout2-ce
-else
-  ./fallout2-ce
+  if [ -z "$(find . -maxdepth 1 -iname master.dat)" ]; then
+    pm_message "$(cat "$GAMEDIR/patcherror.txt" 2>/dev/null || echo "The game files could not be installed, see patchlog.txt.")"
+    sleep 8
+    exit 1
+  fi
 fi
 
-$ESUDO kill -9 $(pidof gptokeyb)
-unset SDL_GAMECONTROLLERCONFIG
-$ESUDO systemctl restart oga_events &
-printf "\033c" >> /dev/tty0
+# The game needs at least 640x480, so render that high (or wide) in the shape of the screen
+WIDTH=$((480 * DISPLAY_WIDTH / DISPLAY_HEIGHT / 2 * 2))
+HEIGHT=480
+if [ $WIDTH -lt 640 ]; then
+  WIDTH=640
+  HEIGHT=$((640 * DISPLAY_HEIGHT / DISPLAY_WIDTH / 2 * 2))
+fi
+[ -f fallout2.cfg ] || cp fallout2.cfg.default fallout2.cfg
+grep -q '^\[screen\]' fallout2.cfg || printf '\n[screen]\n' >> fallout2.cfg
+sed -i -E '/^(resolution_x|resolution_y|scale|windowed)=/d' fallout2.cfg
+sed -i "s/^\[screen\].*/[screen]\nresolution_x=$WIDTH\nresolution_y=$HEIGHT\nscale=1\nwindowed=0/" fallout2.cfg
 
+# Larger text for small screens. Without the fonts folder, the game's own font is used.
+DATA="$(find . -maxdepth 1 -type d -iname data | head -n 1)"
+DATA="${DATA:-./data}"
+mkdir -p "$DATA"
+rm -f "$DATA/font6.aaf" "$DATA/font7.aaf"
+[ -d fonts ] && cp fonts/*.aaf "$DATA/"
+
+# Pointer speed follows the screen; without sticks, the d-pad moves the pointer
+sed -i -E "s/^(deadzone_scale|dpad_mouse_step) = .*/\1 = $((5 * WIDTH / 480))/" "$GAMEDIR/fallout2.ini"
+[ "$ANALOG_STICKS" = "0" ] && NOSTICKS="-c $GAMEDIR/nosticks.ini"
+
+export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
+
+# On-screen keyboard: opens with any text field. The keys are the ones fallout2.ini gives the d-pad, X, Y and Start.
+export OMNI_AUTO_OPEN=1 OMNI_POINTER=1 OMNI_MODE=instant OMNI_EVENT_MODE=key OMNI_LAYOUT=phone OMNI_HEIGHT=0.45
+export OMNI_UP_KEY=s OMNI_DOWN_KEY=p OMNI_LEFT_KEY=b OMNI_RIGHT_KEY=n OMNI_CHARSET_KEY=i OMNI_SHIFT_KEY=c OMNI_DISMISS_KEY=Escape
+export OMNI_PANEL_COLOR=332C26 OMNI_KEY_COLOR=51483C OMNI_CLOSE_COLOR=51483C OMNI_FOCUS_COLOR=D09A2C OMNI_TEXT_COLOR=D8B04A OMNI_FOCUS_TEXT_COLOR=1E1608
+export OMNI_BEVEL=1.0 OMNI_WINDOW_ROUNDING=3 OMNI_KEY_ROUNDING=2 OMNI_OPACITY=1 OMNI_FONT="$GAMEDIR/keyboard.ttf" OMNI_FONT_SIZE=$((DISPLAY_HEIGHT / 22))
+
+$ESUDO chmod a+x "$GAMEDIR/$BINARY"
+# Process names are cut at 15 characters, so quitting needs the name without the architecture
+$GPTOKEYB2 "fallout2-ce" -c "$GAMEDIR/fallout2.ini" $NOSTICKS &
+pm_platform_helper "$GAMEDIR/$BINARY"
+LD_PRELOAD="$GAMEDIR/libs.${DEVICE_ARCH}/libomni_osk.so${LD_PRELOAD:+:$LD_PRELOAD}" "./$BINARY"
+
+pm_finish
