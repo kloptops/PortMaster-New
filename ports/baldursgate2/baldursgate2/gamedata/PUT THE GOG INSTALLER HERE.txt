@@ -1,0 +1,3 @@
+Baldur's Gate 2 Complete, setup_baldurs_gate_2...exe and its .bin files
+
+Copy every part of it here. It's unpacked on the first start, then deleted.

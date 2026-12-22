@@ -1,0 +1,40 @@
+{
+  "version": 4,
+  "name": "baldursgate2.zip",
+  "items": [
+    "Baldur's Gate II.sh",
+    "baldursgate2"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Baldur's Gate II",
+    "porter": [
+      "kloptops"
+    ],
+    "desc": "Captured by the mage Irenicus, you escape into the city of Athkatla with a stolen friend to save and a dangerous inheritance waking inside you. Includes Throne of Bhaal.\n\nRuns on GemRB, an open-source reimplementation of the Infinity Engine.",
+    "desc_md": "Captured by the mage Irenicus, you escape into the city of Athkatla with a stolen friend to save and a dangerous inheritance waking inside you. Includes Throne of Bhaal.\n\nRuns on [GemRB](https://gemrb.org), an open-source reimplementation of the Infinity Engine.",
+    "inst": "Buy Baldur's Gate II: Enhanced Edition on GOG. It includes the original game, Baldur's Gate 2 Complete, as a code under Serial keys in your library: redeem it at gog.com/redeem. Download the offline installer for Windows (Baldur's Gate 2 Complete, setup_baldurs_gate_2...exe and its .bin files) and copy every part of it to ports/baldursgate2/gamedata. It's unpacked on the first start. Files from an installed copy work too: put them there so that chitin.key is in ports/baldursgate2/gamedata.",
+    "inst_md": "Buy Baldur's Gate II: Enhanced Edition on GOG. It includes the original game, Baldur's Gate 2 Complete, as a code under Serial keys in your library: redeem it at gog.com/redeem. Download the offline installer for Windows (Baldur's Gate 2 Complete, setup_baldurs_gate_2...exe and its .bin files) and copy every part of it to `ports/baldursgate2/gamedata`. It's unpacked on the first start. Files from an installed copy work too: put them there so that `chitin.key` is in `ports/baldursgate2/gamedata`.",
+    "genres": [
+      "rpg",
+      "strategy"
+    ],
+    "image": {},
+    "rtr": false,
+    "exp": false,
+    "runtime": [
+      "gemrb_0.9.5.squashfs"
+    ],
+    "store": [
+      {
+        "name": "GOG",
+        "gameurl": "https://www.gog.com/en/game/baldurs_gate_2_enhanced_edition",
+        "developerurl": ""
+      }
+    ],
+    "availability": "paid",
+    "reqs": [],
+    "arch": [],
+    "min_glibc": ""
+  }
+}

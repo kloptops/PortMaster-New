@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./Baldur's Gate II.sh</path>
+    <name>Baldur's Gate II</name>
+    <desc>Captured by the mage Irenicus, you escape into the city of Athkatla with a stolen friend to save and a dangerous inheritance waking inside you. Includes Throne of Bhaal.</desc>
+    <releasedate>20000924T000000</releasedate>
+    <developer>BioWare</developer>
+    <publisher>Interplay</publisher>
+    <genre>RPG</genre>
+    <image>./baldursgate2/screenshot.jpg</image>
+  </game>
+</gameList>
