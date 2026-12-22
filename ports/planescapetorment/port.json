@@ -1,0 +1,40 @@
+{
+  "version": 4,
+  "name": "planescapetorment.zip",
+  "items": [
+    "Planescape Torment.sh",
+    "planescapetorment"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Planescape: Torment",
+    "porter": [
+      "kloptops"
+    ],
+    "desc": "You wake on a mortuary slab, immortal, covered in scars and with no memory of who you are. Search the planes for the lives you've forgotten, with a floating skull for company.\n\nRuns on GemRB, an open-source reimplementation of the Infinity Engine.",
+    "desc_md": "You wake on a mortuary slab, immortal, covered in scars and with no memory of who you are. Search the planes for the lives you've forgotten, with a floating skull for company.\n\nRuns on [GemRB](https://gemrb.org), an open-source reimplementation of the Infinity Engine.",
+    "inst": "Buy Planescape: Torment: Enhanced Edition on GOG, which adds the original game to your library too. Download the offline installer for Windows (Planescape: Torment, setup_planescape_torment...exe) and copy every part of it to ports/planescapetorment/gamedata. It's unpacked on the first start. Files from an installed copy work too: put them there so that chitin.key is in ports/planescapetorment/gamedata.",
+    "inst_md": "Buy Planescape: Torment: Enhanced Edition on GOG, which adds the original game to your library too. Download the offline installer for Windows (Planescape: Torment, setup_planescape_torment...exe) and copy every part of it to `ports/planescapetorment/gamedata`. It's unpacked on the first start. Files from an installed copy work too: put them there so that `chitin.key` is in `ports/planescapetorment/gamedata`.",
+    "genres": [
+      "rpg",
+      "strategy"
+    ],
+    "image": {},
+    "rtr": false,
+    "exp": false,
+    "runtime": [
+      "gemrb_0.9.5.squashfs"
+    ],
+    "store": [
+      {
+        "name": "GOG",
+        "gameurl": "https://www.gog.com/en/game/planescape_torment_enhanced_edition",
+        "developerurl": ""
+      }
+    ],
+    "availability": "paid",
+    "reqs": [],
+    "arch": [],
+    "min_glibc": ""
+  }
+}

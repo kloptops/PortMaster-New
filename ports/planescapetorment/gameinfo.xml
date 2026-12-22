@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./Planescape Torment.sh</path>
+    <name>Planescape: Torment</name>
+    <desc>You wake on a mortuary slab, immortal, covered in scars and with no memory of who you are. Search the planes for the lives you've forgotten, with a floating skull for company.</desc>
+    <releasedate>19991212T000000</releasedate>
+    <developer>Black Isle Studios</developer>
+    <publisher>Interplay</publisher>
+    <genre>RPG</genre>
+    <image>./planescapetorment/screenshot.jpg</image>
+  </game>
+</gameList>

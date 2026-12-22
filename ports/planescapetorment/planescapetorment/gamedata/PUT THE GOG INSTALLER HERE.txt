@@ -1,0 +1,3 @@
+Planescape: Torment, setup_planescape_torment...exe
+
+Copy every part of it here. It's unpacked on the first start, then deleted.
