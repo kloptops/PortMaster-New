@@ -1,0 +1,3 @@
+Icewind Dale Complete, setup_icewind_dale...exe
+
+Copy every part of it here. It's unpacked on the first start, then deleted.

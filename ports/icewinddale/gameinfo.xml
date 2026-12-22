@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./Icewind Dale.sh</path>
+    <name>Icewind Dale</name>
+    <desc>Create a party of six and march it into the frozen north, where an old evil stirs under the Spine of the World. A dungeon crawl with some of the best fights in the Infinity Engine. Includes Heart of Winter and Trials of the Luremaster.</desc>
+    <releasedate>20000629T000000</releasedate>
+    <developer>Black Isle Studios</developer>
+    <publisher>Interplay</publisher>
+    <genre>RPG</genre>
+    <image>./icewinddale/screenshot.jpg</image>
+  </game>
+</gameList>

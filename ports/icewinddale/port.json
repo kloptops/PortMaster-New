@@ -1,0 +1,40 @@
+{
+  "version": 4,
+  "name": "icewinddale.zip",
+  "items": [
+    "Icewind Dale.sh",
+    "icewinddale"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Icewind Dale",
+    "porter": [
+      "kloptops"
+    ],
+    "desc": "Create a party of six and march it into the frozen north, where an old evil stirs under the Spine of the World. A dungeon crawl with some of the best fights in the Infinity Engine. Includes Heart of Winter and Trials of the Luremaster.\n\nRuns on GemRB, an open-source reimplementation of the Infinity Engine.",
+    "desc_md": "Create a party of six and march it into the frozen north, where an old evil stirs under the Spine of the World. A dungeon crawl with some of the best fights in the Infinity Engine. Includes Heart of Winter and Trials of the Luremaster.\n\nRuns on [GemRB](https://gemrb.org), an open-source reimplementation of the Infinity Engine.",
+    "inst": "Buy Icewind Dale: Enhanced Edition on GOG. It includes the original game, Icewind Dale Complete, as a code under Serial keys in your library: redeem it at gog.com/redeem. Download the offline installer for Windows (Icewind Dale Complete, setup_icewind_dale...exe) and copy every part of it to ports/icewinddale/gamedata. It's unpacked on the first start. Files from an installed copy work too: put them there so that chitin.key is in ports/icewinddale/gamedata.",
+    "inst_md": "Buy Icewind Dale: Enhanced Edition on GOG. It includes the original game, Icewind Dale Complete, as a code under Serial keys in your library: redeem it at gog.com/redeem. Download the offline installer for Windows (Icewind Dale Complete, setup_icewind_dale...exe) and copy every part of it to `ports/icewinddale/gamedata`. It's unpacked on the first start. Files from an installed copy work too: put them there so that `chitin.key` is in `ports/icewinddale/gamedata`.",
+    "genres": [
+      "rpg",
+      "strategy"
+    ],
+    "image": {},
+    "rtr": false,
+    "exp": false,
+    "runtime": [
+      "gemrb_0.9.5.squashfs"
+    ],
+    "store": [
+      {
+        "name": "GOG",
+        "gameurl": "https://www.gog.com/en/game/icewind_dale_enhanced_edition",
+        "developerurl": ""
+      }
+    ],
+    "availability": "paid",
+    "reqs": [],
+    "arch": [],
+    "min_glibc": ""
+  }
+}
