@@ -20,6 +20,7 @@ GAMEDIR="/$directory/ports/planescapetorment"
 CONFDIR="$GAMEDIR/conf"
 DATADIR="$GAMEDIR/gamedata"
 
+# conf: settings and saves; gamedata: the game
 mkdir -p "$CONFDIR/cache" "$DATADIR"
 cd "$GAMEDIR"
 
@@ -30,6 +31,7 @@ if [ -z "$(find "$DATADIR" -maxdepth 1 -iname chitin.key)" ]; then
   if [ ! -f "$controlfolder/utils/patcher.txt" ]; then
     pm_message "This port requires the latest PortMaster to run, please go to https://portmaster.games/ for more info."
     sleep 5
+    pm_finish
     exit 1
   fi
 
@@ -40,9 +42,11 @@ if [ -z "$(find "$DATADIR" -maxdepth 1 -iname chitin.key)" ]; then
   $ESUDO chmod a+x "$PATCHER_FILE"
   source "$controlfolder/utils/patcher.txt"
 
+  # Still no game: the patcher failed or had nothing to unpack
   if [ -z "$(find "$DATADIR" -maxdepth 1 -iname chitin.key)" ]; then
-    pm_message "$(cat "$GAMEDIR/patcherror.txt" 2>/dev/null || echo "The game files could not be installed, see patchlog.txt.")"
-    sleep 8
+    pm_message "Planescape: Torment is not installed yet: copy the GOG installer to ports/planescapetorment/gamedata and start again (log: patchlog.txt)."
+    sleep 5
+    pm_finish
     exit 1
   fi
 fi
@@ -54,6 +58,7 @@ if [ ! -f "$controlfolder/libs/${runtime}.squashfs" ]; then
   if [ ! -f "$controlfolder/harbourmaster" ]; then
     pm_message "This port requires the latest PortMaster to run, please go to https://portmaster.games/ for more info."
     sleep 5
+    pm_finish
     exit 1
   fi
   $ESUDO $controlfolder/harbourmaster --quiet --no-check runtime_check "${runtime}.squashfs"
@@ -67,14 +72,17 @@ WIDTH=$((480 * DISPLAY_WIDTH / DISPLAY_HEIGHT / 2 * 2))
 HEIGHT=480
 if [ $WIDTH -lt 640 ]; then
   WIDTH=640
+  # Square and tall screens: keep the width and add height
   HEIGHT=$((640 * DISPLAY_HEIGHT / DISPLAY_WIDTH / 2 * 2))
 fi
 
+# GemRB reads its paths and screen size from this file
 sed -e "s|@GAMEDATA@|$DATADIR|" -e "s|@CONFIG@|$CONFDIR|" -e "s|@GEMRB@|$gemrb_dir|" \
   -e "s|@WIDTH@|$WIDTH|" -e "s|@HEIGHT@|$HEIGHT|" "$GAMEDIR/GemRB.cfg.in" > "$CONFDIR/GemRB.cfg"
 
 # Pointer speed follows the screen; without sticks, the d-pad moves the pointer
 sed -i -E "s/^(deadzone_scale|dpad_mouse_step) = .*/\1 = $((5 * DISPLAY_WIDTH / 480))/" "$GAMEDIR/planescapetorment.ini"
+# nosticks.ini goes on top of the normal controls
 [ "$ANALOG_STICKS" = "0" ] && NOSTICKS="-c $GAMEDIR/nosticks.ini"
 
 export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
@@ -85,6 +93,7 @@ export PYTHONHOME="$gemrb_dir/python"
 export OMNI_AUTO_OPEN=1 OMNI_POINTER=1 OMNI_MODE=instant OMNI_HEIGHT=0.45 OMNI_LAYOUT=phone
 export OMNI_UP_KEY=m OMNI_DOWN_KEY=j OMNI_LEFT_KEY=w OMNI_RIGHT_KEY=p OMNI_CHARSET_KEY=i OMNI_SHIFT_KEY=s
 export OMNI_PANEL_COLOR=2A1E18 OMNI_KEY_COLOR=54401F OMNI_CLOSE_COLOR=54401F OMNI_FOCUS_COLOR=5A3AA8 OMNI_TEXT_COLOR=E0BC62 OMNI_FOCUS_TEXT_COLOR=F4E6FF
+# Raised keys in the game's style, with its own font
 export OMNI_BEVEL=1.0 OMNI_WINDOW_ROUNDING=9 OMNI_KEY_ROUNDING=6 OMNI_OPACITY=1 OMNI_FONT="$GAMEDIR/keyboard.ttf" OMNI_FONT_SIZE=$((DISPLAY_HEIGHT / 22))
 
 $GPTOKEYB2 "gemrb" -c "$GAMEDIR/planescapetorment.ini" $NOSTICKS &
