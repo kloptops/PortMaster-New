@@ -19,7 +19,7 @@
       "rpg",
       "strategy"
     ],
-    "image": {},
+    "image": null,
     "rtr": false,
     "exp": false,
     "runtime": [],
@@ -36,6 +36,6 @@
       "aarch64",
       "x86_64"
     ],
-    "min_glibc": ""
+    "min_glibc": "2.29"
   }
 }
