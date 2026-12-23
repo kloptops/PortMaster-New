@@ -481,19 +481,28 @@ index fd2f158..02e8934 100644
      return static_cast<int8_t>(v & 0xFF) + dword_51F018[v >> 8];
  }
 diff --git a/src/plib/gnw/input.cc b/src/plib/gnw/input.cc
-index 5ad4d95..de27c83 100644
+index 5ad4d95..7a4cc45 100644
 --- a/src/plib/gnw/input.cc
 +++ b/src/plib/gnw/input.cc
-@@ -1232,8 +1232,21 @@ void beginTextInput()
+@@ -1232,8 +1232,30 @@ void beginTextInput()
      SDL_StartTextInput();
  }
  
-+// Tells on-screen keyboards where the text is, so they don't cover it.
++// Also tells SDL where the text is, so on-screen keyboards and input methods don't cover it.
 +void beginTextInput(int win, int x, int y, int width, int height)
 +{
 +    Rect rect;
 +    if (win_get_rect(win, &rect) == 0) {
 +        SDL_Rect textRect = { rect.ulx + x, rect.uly + y, width, height };
++#if SDL_VERSION_ATLEAST(2, 0, 18)
++        // SDL wants window coordinates.
++        int right = textRect.x + width;
++        int bottom = textRect.y + height;
++        SDL_RenderLogicalToWindow(gSdlRenderer, textRect.x, textRect.y, &textRect.x, &textRect.y);
++        SDL_RenderLogicalToWindow(gSdlRenderer, right, bottom, &right, &bottom);
++        textRect.w = right - textRect.x;
++        textRect.h = bottom - textRect.y;
++#endif
 +        SDL_SetTextInputRect(&textRect);
 +    }
 +    beginTextInput();

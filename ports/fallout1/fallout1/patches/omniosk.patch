@@ -288,7 +288,7 @@ index ca9fd3a..1b5cb2d 100644
          if (event->key.repeat == 0) {
              (void)omni_osk_model_apply(model, OMNI_ACTION_CHARSET);
 diff --git a/src/input_sdl.h b/src/input_sdl.h
-index 63caf03..d8ada98 100644
+index 63caf03..0c6e8e6 100644
 --- a/src/input_sdl.h
 +++ b/src/input_sdl.h
 @@ -13,12 +13,38 @@ typedef struct OmniSdlInput {
@@ -320,9 +320,9 @@ index 63caf03..d8ada98 100644
  int omni_sdl_input_handle(OmniSdlInput *input, const OmniConfig *config,
                            OmniOskModel *model, OmniGeneratedQueue *generated,
                            SDL_Event *event, int text_input_enabled);
-+/* x and y are the event's position in window coordinates, the same as item_rects. */
 +/* Moves the keyboard's own pointer by relative motion, from the focused key and within the panel. */
 +void omni_sdl_input_own_pointer(OmniSdlInput *input, const OmniOskModel *model, int xrel, int yrel, float *x, float *y);
++/* x and y are the event's position in window coordinates, the same as item_rects. */
 +int omni_sdl_input_handle_pointer(OmniSdlInput *input, const OmniConfig *config,
 +                                  OmniOskModel *model, OmniGeneratedQueue *generated,
 +                                  const SDL_Event *event, float x, float y,
@@ -626,7 +626,7 @@ index 8600c4e..952bee8 100644
 +    return omni_osk_model_next_page_label(model);
 +}
 diff --git a/src/osk_model.h b/src/osk_model.h
-index ef24a0a..0f06a77 100644
+index ef24a0a..811b548 100644
 --- a/src/osk_model.h
 +++ b/src/osk_model.h
 @@ -15,7 +15,9 @@ typedef enum OmniItemKind {
@@ -640,7 +640,7 @@ index ef24a0a..0f06a77 100644
  } OmniItemKind;
  
  typedef struct OmniOskItem {
-@@ -27,8 +29,13 @@ typedef struct OmniOskItem {
+@@ -27,8 +29,12 @@ typedef struct OmniOskItem {
      float y;
      float width;
      float height;
@@ -650,11 +650,10 @@ index ef24a0a..0f06a77 100644
 +/* The phone layout's pages */
 +enum { OMNI_PHONE_LOWER, OMNI_PHONE_UPPER, OMNI_PHONE_SYMBOLS, OMNI_PHONE_MORE, OMNI_PHONE_PAGES };
 +
-+
  typedef enum OmniModelAction {
      OMNI_ACTION_UP,
      OMNI_ACTION_DOWN,
-@@ -36,7 +43,8 @@ typedef enum OmniModelAction {
+@@ -36,7 +42,8 @@ typedef enum OmniModelAction {
      OMNI_ACTION_RIGHT,
      OMNI_ACTION_CONFIRM,
      OMNI_ACTION_BACKSPACE,
@@ -664,7 +663,7 @@ index ef24a0a..0f06a77 100644
  } OmniModelAction;
  
  typedef struct OmniModelResult {
-@@ -64,6 +72,7 @@ typedef struct OmniOskModel {
+@@ -64,6 +71,7 @@ typedef struct OmniOskModel {
      char buffer[OMNI_MAX_BUFFER_LIMIT + 1];
      size_t buffer_length;
      int active;
@@ -672,7 +671,7 @@ index ef24a0a..0f06a77 100644
  } OmniOskModel;
  
  int omni_osk_model_init(OmniOskModel *model, const OmniConfig *config);
-@@ -72,6 +81,9 @@ void omni_osk_model_deactivate(OmniOskModel *model, int clear_buffer);
+@@ -72,6 +80,9 @@ void omni_osk_model_deactivate(OmniOskModel *model, int clear_buffer);
  OmniModelResult omni_osk_model_apply(OmniOskModel *model, OmniModelAction action);
  OmniModelResult omni_osk_model_dismiss(OmniOskModel *model, OmniDismissMode mode);
  const OmniOskItem *omni_osk_model_focused(const OmniOskModel *model);
@@ -683,10 +682,10 @@ index ef24a0a..0f06a77 100644
  
  #ifdef __cplusplus
 diff --git a/src/osk_view.cpp b/src/osk_view.cpp
-index 2f60805..d8d809c 100644
+index 2f60805..5a8fe4f 100644
 --- a/src/osk_view.cpp
 +++ b/src/osk_view.cpp
-@@ -85,23 +85,92 @@ static void draw_action_icon(OmniItemKind kind, const ImVec2 &minimum, const ImV
+@@ -85,23 +85,86 @@ static void draw_action_icon(OmniItemKind kind, const ImVec2 &minimum, const ImV
      }
  }
  
@@ -742,17 +741,17 @@ index 2f60805..d8d809c 100644
      }
  }
  
-+// A raised (or, for the pressed look, sunken) button: lighter at the top, darker at the bottom, with lit edges
++// Shades a key or the panel like a raised button: lighter at the top, darker at the bottom, with lit edges
 +static void draw_bevel(const ImVec2 &minimum, const ImVec2 &maximum, const ImVec4 &fill, float rounding,
-+                       float strength, float opacity, float edge, bool sunken)
++                       float strength, float opacity, float edge)
 +{
 +    ImDrawList *draw_list = ImGui::GetWindowDrawList();
 +    const ImU32 light = ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 0.34f * strength * opacity));
 +    const ImU32 dark = ImGui::GetColorU32(ImVec4(0.0f, 0.0f, 0.0f, 0.62f * strength * opacity));
 +    const ImU32 shine = ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 0.13f * strength * opacity));
++    const ImU32 shine_end = ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 0.0f));
 +    const ImU32 shade = ImGui::GetColorU32(ImVec4(0.0f, 0.0f, 0.0f, 0.36f * strength * opacity));
-+    const ImU32 clear_light = ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 0.0f));
-+    const ImU32 clear_dark = ImGui::GetColorU32(ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
++    const ImU32 shade_end = ImGui::GetColorU32(ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
 +    const float inset = std::max(edge, rounding * 0.4f);
 +    const ImVec2 a(minimum.x + inset, minimum.y + inset);
 +    const ImVec2 b(maximum.x - inset, maximum.y - inset);
@@ -761,27 +760,21 @@ index 2f60805..d8d809c 100644
 +        draw_list->AddRectFilled(minimum, maximum, ImGui::GetColorU32(fill), rounding);
 +    }
 +    if (b.x > a.x && b.y > a.y) {
-+        const ImU32 upper = sunken ? shade : shine;
-+        const ImU32 upper_end = sunken ? clear_dark : clear_light;
-+        const ImU32 lower = sunken ? shine : shade;
-+        const ImU32 lower_end = sunken ? clear_light : clear_dark;
-+        draw_list->AddRectFilledMultiColor(a, ImVec2(b.x, middle), upper, upper, upper_end, upper_end);
-+        draw_list->AddRectFilledMultiColor(ImVec2(a.x, middle), b, lower_end, lower_end, lower, lower);
++        draw_list->AddRectFilledMultiColor(a, ImVec2(b.x, middle), shine, shine, shine_end, shine_end);
++        draw_list->AddRectFilledMultiColor(ImVec2(a.x, middle), b, shade_end, shade_end, shade, shade);
 +    }
 +    const float half = edge * 0.5f;
 +    const float corner = rounding * 0.7f;
-+    const ImU32 lit = sunken ? dark : light;
-+    const ImU32 unlit = sunken ? light : dark;
-+    draw_list->AddLine(ImVec2(minimum.x + corner, minimum.y + half), ImVec2(maximum.x - corner, minimum.y + half), lit, edge);
-+    draw_list->AddLine(ImVec2(minimum.x + half, minimum.y + corner), ImVec2(minimum.x + half, maximum.y - corner), lit, edge);
-+    draw_list->AddLine(ImVec2(minimum.x + corner, maximum.y - half), ImVec2(maximum.x - corner, maximum.y - half), unlit, edge);
-+    draw_list->AddLine(ImVec2(maximum.x - half, minimum.y + corner), ImVec2(maximum.x - half, maximum.y - corner), unlit, edge);
++    draw_list->AddLine(ImVec2(minimum.x + corner, minimum.y + half), ImVec2(maximum.x - corner, minimum.y + half), light, edge);
++    draw_list->AddLine(ImVec2(minimum.x + half, minimum.y + corner), ImVec2(minimum.x + half, maximum.y - corner), light, edge);
++    draw_list->AddLine(ImVec2(minimum.x + corner, maximum.y - half), ImVec2(maximum.x - corner, maximum.y - half), dark, edge);
++    draw_list->AddLine(ImVec2(maximum.x - half, minimum.y + corner), ImVec2(maximum.x - half, maximum.y - corner), dark, edge);
 +}
 +
  static void output_size(OmniRuntime *runtime, int renderer_path, int *width, int *height)
  {
      *width = 1280;
-@@ -135,6 +204,18 @@ static void position_for_anchor(const OmniConfig &config, int output_width, int
+@@ -135,6 +198,18 @@ static void position_for_anchor(const OmniConfig &config, int output_width, int
      *y = std::max(margin, std::min(*y, std::max(margin, output_height - (int)panel_height - margin)));
  }
  
@@ -800,7 +793,7 @@ index 2f60805..d8d809c 100644
  } // namespace
  
  extern "C" void omni_osk_view_draw(OmniRuntime *runtime, int renderer_path)
-@@ -167,6 +248,8 @@ extern "C" void omni_osk_view_draw(OmniRuntime *runtime, int renderer_path)
+@@ -167,6 +242,8 @@ extern "C" void omni_osk_view_draw(OmniRuntime *runtime, int renderer_path)
      panel_height = content_height;
      vertical_offset = std::max(0.0f, (available_height - (float)model.layout_rows * unit) * 0.5f);
      position_for_anchor(config, output_width, output_height, panel_width, panel_height, &window_x, &window_y);
@@ -809,7 +802,7 @@ index 2f60805..d8d809c 100644
  
      ImGui::SetNextWindowPos(ImVec2((float)window_x, (float)window_y), ImGuiCond_Always);
      ImGui::SetNextWindowSize(ImVec2(panel_width, panel_height), ImGuiCond_Always);
-@@ -189,6 +272,13 @@ extern "C" void omni_osk_view_draw(OmniRuntime *runtime, int renderer_path)
+@@ -189,6 +266,13 @@ extern "C" void omni_osk_view_draw(OmniRuntime *runtime, int renderer_path)
          return;
      }
  
@@ -817,13 +810,13 @@ index 2f60805..d8d809c 100644
 +    if (config.bevel > 0.0f) {
 +        const ImVec2 corner((float)window_x, (float)window_y);
 +        draw_bevel(corner, ImVec2(corner.x + panel_width, corner.y + panel_height), ImVec4(0.0f, 0.0f, 0.0f, 0.0f),
-+                   config.window_rounding, config.bevel, config.opacity, edge + 1.0f, false);
++                   config.window_rounding, config.bevel, config.opacity, edge + 1.0f);
 +    }
 +
      const ImVec2 available = ImGui::GetContentRegionAvail();
      if (config.mode == OMNI_MODE_BUFFERED) {
          ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.04f, 0.06f, 0.07f, 0.62f * config.opacity));
-@@ -215,9 +305,10 @@ extern "C" void omni_osk_view_draw(OmniRuntime *runtime, int renderer_path)
+@@ -215,9 +299,10 @@ extern "C" void omni_osk_view_draw(OmniRuntime *runtime, int renderer_path)
          ImVec4 button_color = focused ? focused_button_color(config, item.kind) : action_color(config, item.kind);
          ImVec4 hovered_color = focused ? focused_button_color(config, item.kind) : button_color;
          char label[64];
@@ -836,7 +829,7 @@ index 2f60805..d8d809c 100644
          const float item_x = key_left + item.x * unit + key_gap * 0.5f;
          const float item_y = key_top + item.y * unit + row_gap * 0.5f;
          const float item_width = std::max(1.0f, item.width * unit - key_gap);
-@@ -230,31 +321,52 @@ extern "C" void omni_osk_view_draw(OmniRuntime *runtime, int renderer_path)
+@@ -230,31 +315,52 @@ extern "C" void omni_osk_view_draw(OmniRuntime *runtime, int renderer_path)
          ImGui::SetCursorPos(ImVec2(item_x, item_y));
          button_color.w *= config.opacity;
          hovered_color.w *= config.opacity;
@@ -845,7 +838,7 @@ index 2f60805..d8d809c 100644
 +        if (config.bevel > 0.0f) {
 +            const ImVec2 corner = ImGui::GetCursorScreenPos();
 +            draw_bevel(corner, ImVec2(corner.x + item_width, corner.y + item_height), button_color, config.key_rounding,
-+                       config.bevel, config.opacity, edge, false);
++                       config.bevel, config.opacity, edge);
 +            button_color.w = 0.0f;
 +            hovered_color.w = 0.0f;
 +        }
@@ -1001,10 +994,10 @@ index 6ffea10..f51df74 100644
  }
  
 diff --git a/src/runtime.c b/src/runtime.c
-index 2633b38..619c589 100644
+index 2633b38..2ed1dcf 100644
 --- a/src/runtime.c
 +++ b/src/runtime.c
-@@ -162,6 +162,63 @@ void omni_runtime_shutdown(OmniRuntime *runtime)
+@@ -162,6 +162,71 @@ void omni_runtime_shutdown(OmniRuntime *runtime)
      omni_osk_model_deactivate(&runtime->model, 1);
  }
  
@@ -1059,7 +1052,15 @@ index 2633b38..619c589 100644
 +    if (logical_width > 0 && logical_height > 0) {
 +        int converted_x = x;
 +        int converted_y = y;
++        /* SDL converts for the current target, and a texture has no window scale */
++        SDL_Texture *target = SDL_GetRenderTarget(runtime->renderer);
++        if (target != NULL) {
++            SDL_SetRenderTarget(runtime->renderer, NULL);
++        }
 +        SDL_RenderLogicalToWindow(runtime->renderer, (float)x, (float)y, &converted_x, &converted_y);
++        if (target != NULL) {
++            SDL_SetRenderTarget(runtime->renderer, target);
++        }
 +        *window_x = (float)converted_x;
 +        *window_y = (float)converted_y;
 +    }
@@ -1068,7 +1069,7 @@ index 2633b38..619c589 100644
  int omni_runtime_process_event(OmniRuntime *runtime, SDL_Event *event, int text_enabled)
  {
      if (!omni_runtime_ensure(runtime) || runtime->state != OMNI_RUNTIME_READY) {
-@@ -182,6 +239,35 @@ int omni_runtime_process_event(OmniRuntime *runtime, SDL_Event *event, int text_
+@@ -182,6 +247,35 @@ int omni_runtime_process_event(OmniRuntime *runtime, SDL_Event *event, int text_
          omni_diag_once(17, OMNI_LOG_INFO, "toggle received before a presentation target; keeping OSK inactive");
          return 1;
      }
