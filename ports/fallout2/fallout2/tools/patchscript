@@ -5,11 +5,12 @@ UNPACK="${GAMEDIR:?}/unpack"
 INNOEXTRACT="$controlfolder/innoextract.$DEVICE_ARCH"
 
 exec > >(tee "$GAMEDIR/patchlog.txt") 2>&1
-rm -f "$GAMEDIR/patcherror.txt"
 
+# The patcher shows this message instead of its success screen
 fail() {
-  echo "$1" | tee "$GAMEDIR/patcherror.txt"
   rm -rf "${GAMEDIR:?}/unpack"
+  echo "PATCH_FAIL_MSG:$1"
+  echo "Patching process failed!"
   exit 1
 }
 

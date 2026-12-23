@@ -33,3 +33,36 @@ language that isn't Western European, delete `ports/fallout2/fonts`.
 
 The keyboard opens by itself when there's something to type: D-pad or pointer to choose, A to type, B to delete,
 Y for shift (twice to lock it), X for symbols, Start to cancel.
+
+## Compile
+
+On Debian 11, on the architecture you build for. The patches are in `ports/fallout2/patches`.
+
+```shell
+export PATCHES=/path/to/ports/fallout2/patches
+apt install build-essential git libegl-dev libgles-dev libxext-dev pkg-config python3-pip wget zlib1g-dev
+pip3 install 'cmake==3.31.*'
+
+# Debian 11's SDL2 is too old for the keyboard. Players use the one on their device.
+wget -qO- https://github.com/libsdl-org/SDL/releases/download/release-2.26.2/SDL2-2.26.2.tar.gz | tar xz
+cd SDL2-2.26.2
+./configure && make -j$(nproc) && make install
+cd ..
+
+git clone https://github.com/fallout2-ce/fallout2-ce.git
+cd fallout2-ce
+git checkout 2f41bc8
+git apply $PATCHES/fallout2-ce.patch
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DFALLOUT_VENDORED=OFF
+cmake --build build
+build/ce-dat-tool create files/ce.dat build/ce.dat
+
+cd ..
+git clone https://github.com/binarycounter/OmniOSK.git
+cd OmniOSK
+git checkout 969a572
+git submodule update --init
+git apply $PATCHES/omniosk.patch
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DOMNI_BUILD_TESTS=OFF -DOMNI_BUILD_EVDEV=OFF
+cmake --build build
+```

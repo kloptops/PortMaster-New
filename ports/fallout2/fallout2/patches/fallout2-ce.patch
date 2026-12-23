@@ -1,0 +1,268 @@
+diff --git a/src/dbox.cc b/src/dbox.cc
+index 22ed99f..bfa9dfc 100644
+--- a/src/dbox.cc
++++ b/src/dbox.cc
+@@ -459,7 +459,7 @@ int runTextInput(int win, std::string& text, int maxLength, int x, int y,
+     redrawText();
+     scheduler.presentNow();
+ 
+-    beginTextInput();
++    beginTextInput(win, x, y, std::max(lastDrawnWidth, 100), lineHeight);
+ 
+     int keyPressCount = 0;
+     int rc = 1;
+diff --git a/src/display_monitor.cc b/src/display_monitor.cc
+index b613310..6022ae0 100644
+--- a/src/display_monitor.cc
++++ b/src/display_monitor.cc
+@@ -9,6 +9,7 @@
+ #include "color.h"
+ #include "combat.h"
+ #include "draw.h"
++#include "font_manager.h"
+ #include "game_mouse.h"
+ #include "game_sound.h"
+ #include "geometry.h"
+@@ -36,7 +37,7 @@ namespace fallout {
+ 
+ #define DISPLAY_MONITOR_HALF_HEIGHT (DISPLAY_MONITOR_HEIGHT / 2)
+ 
+-#define DISPLAY_MONITOR_FONT (101)
++#define DISPLAY_MONITOR_FONT (interfaceFontGetMedium())
+ 
+ #define DISPLAY_MONITOR_BEEP_DELAY (500U)
+ 
+diff --git a/src/font_manager.cc b/src/font_manager.cc
+index 746eb9c..8a5669e 100644
+--- a/src/font_manager.cc
++++ b/src/font_manager.cc
+@@ -138,6 +138,16 @@ int interfaceFontGetStringWidthScaled(const char* string, ColorWithFlags color,
+     return interfaceFontGetScaledWidthImpl(string, color, std::max(scale, 0.01f));
+ }
+ 
++int interfaceFontGetLarge()
++{
++    return gInterfaceFontsInitialized && gInterfaceFontDescriptors[6].data != nullptr ? 106 : 101;
++}
++
++int interfaceFontGetMedium()
++{
++    return gInterfaceFontsInitialized && gInterfaceFontDescriptors[7].data != nullptr ? 107 : 101;
++}
++
+ // 0x441D20 FMLoadFont
+ static int interfaceFontLoad(int font_index)
+ {
+diff --git a/src/font_manager.h b/src/font_manager.h
+index 3e1d28f..a69ca3d 100644
+--- a/src/font_manager.h
++++ b/src/font_manager.h
+@@ -10,6 +10,10 @@ extern FontManager gModernFontManager;
+ 
+ int interfaceFontsInit();
+ void interfaceFontsExit();
++// Larger fonts for text that can take any size: conversations and floating text (font6.aaf), and the message box
++// (font7.aaf). Without those files it's the usual font, 101.
++int interfaceFontGetLarge();
++int interfaceFontGetMedium();
+ // Scaled interface font drawing supports plain color text plus DRAW_TEXT_FLAG_SHADOWED.
+ // Unsupported flags like DRAW_TEXT_FLAG_MONOSPACED and DRAW_TEXT_FLAG_UNDERLINED are ignored with a debug log.
+ void interfaceFontDrawTextScaled2D(const Buffer2D& dest, int x, int y, const char* string, ColorWithFlags color, float scale);
+diff --git a/src/game_dialog.cc b/src/game_dialog.cc
+index cef0b77..0850a78 100644
+--- a/src/game_dialog.cc
++++ b/src/game_dialog.cc
+@@ -22,6 +22,7 @@
+ #include "display_monitor.h"
+ #include "draw.h"
+ #include "game.h"
++#include "font_manager.h"
+ #include "game_mouse.h"
+ #include "game_sound.h"
+ #include "input.h"
+@@ -330,6 +331,8 @@ static int gameDialogBarterModifier = 0;
+ // 0x518740 dialogueBackWindow
+ static int gameDialogBackgroundWindow = -1;
+ 
++static int gameDialogBackdropWindow = -1;
++
+ // Dialog sub-window: barter, party control, customization
+ // 0x518744 dialogueWindow
+ static int gameDialogWindow = -1;
+@@ -1207,6 +1210,9 @@ void gameDialogRenderSupplementaryMessage(const char* msg)
+     _replyRect.bottom = 58;
+     _demo_copy_title(gameDialogReplyWindow);
+ 
++    int oldFont = fontGetCurrent();
++    fontSetCurrent(interfaceFontGetLarge());
++
+     unsigned char* windowBuffer = windowGetBuffer(gameDialogReplyWindow);
+     int lineHeight = fontGetLineHeight();
+ 
+@@ -1221,6 +1227,8 @@ void gameDialogRenderSupplementaryMessage(const char* msg)
+         379,
+         COLOR_GREEN | DRAW_TEXT_FLAG_NO_BG);
+ 
++    fontSetCurrent(oldFont);
++
+     windowShow(_gd_replyWin);
+     windowRefresh(gameDialogReplyWindow);
+ }
+@@ -1611,7 +1619,7 @@ int gameDialogReviewWindowInit(int* win)
+ 
+     buttonSetCallbacks(doneBtn, _gsound_red_butt_press, _gsound_red_butt_release);
+ 
+-    fontSetCurrent(101);
++    fontSetCurrent(interfaceFontGetLarge());
+ 
+     windowRefresh(*win);
+ 
+@@ -2419,6 +2427,9 @@ void gameDialogRenderReply()
+ 
+     _demo_copy_title(gameDialogReplyWindow);
+ 
++    int oldFont = fontGetCurrent();
++    fontSetCurrent(interfaceFontGetLarge());
++
+     // NOTE: Uninline.
+     text_to_rect_wrapped(windowGetBuffer(gameDialogReplyWindow),
+         &_replyRect,
+@@ -2427,6 +2438,9 @@ void gameDialogRenderReply()
+         fontGetLineHeight(),
+         379,
+         COLOR_GREEN | DRAW_TEXT_FLAG_NO_BG);
++
++    fontSetCurrent(oldFont);
++
+     windowRefresh(gameDialogReplyWindow);
+ }
+ 
+@@ -2476,6 +2490,9 @@ void _gdProcessUpdate()
+ 
+     bool skippedOnce = false;
+ 
++    // The options stay in this font until the next update: hovering redraws them.
++    fontSetCurrent(interfaceFontGetLarge());
++
+     for (int index = 0; index < gameDialogOptionEntriesLength; index++) {
+         GameDialogOptionEntry* dialogOptionEntry = &(dialogOptionEntries[index]);
+ 
+@@ -2580,6 +2597,13 @@ void _gdProcessUpdate()
+             } else {
+                 debugPrint("\nError: Can't create button!");
+             }
++        } else if (fontGetCurrent() != 101) {
++            // An option that doesn't fit can't be picked: start over in the usual font.
++            _gdProcessCleanup();
++            _demo_copy_options(gameDialogOptionsWindow);
++            _optionRect.top = 5;
++            fontSetCurrent(101);
++            index = -1;
+         } else {
+             // TODO: seems odd that we would suppress the error the first time
+             if (!skippedOnce) {
+@@ -2660,6 +2684,11 @@ void _gdDestroyHeadWindow()
+         gameDialogBackgroundWindow = -1;
+     }
+ 
++    if (gameDialogBackdropWindow != -1) {
++        windowDestroy(gameDialogBackdropWindow);
++        gameDialogBackdropWindow = -1;
++    }
++
+     gameDialogUseHrArt = false;
+     expandedBarterEnabled = false;
+ 
+@@ -4789,6 +4818,12 @@ static int talk_to_create_background_window()
+     int backgroundWindowX = (screenGetWidth() - GAME_DIALOG_WINDOW_WIDTH) / 2;
+     int backgroundWindowY = gameDialogGetBackgroundWindowY();
+ 
++    // The conversation screen is 640x480: hide the map around it on larger ones.
++    if (screenGetWidth() > GAME_DIALOG_WINDOW_WIDTH || screenGetHeight() > GAME_DIALOG_WINDOW_HEIGHT) {
++        gameDialogBackdropWindow = windowCreate(0, 0, screenGetWidth(), screenGetHeight(), COLOR_BLACK | DRAW_TEXT_FLAG_NONE, WINDOW_DONT_MOVE_TOP);
++        windowRefresh(gameDialogBackdropWindow);
++    }
++
+     gameDialogBackgroundWindow = windowCreate(backgroundWindowX,
+         backgroundWindowY,
+         GAME_DIALOG_WINDOW_WIDTH,
+diff --git a/src/input.cc b/src/input.cc
+index 0cc3038..f48fcd0 100644
+--- a/src/input.cc
++++ b/src/input.cc
+@@ -1167,8 +1167,21 @@ void beginTextInput()
+     SDL_StartTextInput();
+ }
+ 
++// Tells on-screen keyboards where the text is, so they don't cover it.
++void beginTextInput(int win, int x, int y, int width, int height)
++{
++    Rect rect;
++    if (windowGetRect(win, &rect) == 0) {
++        SDL_Rect textRect = { rect.left + x, rect.top + y, width, height };
++        SDL_SetTextInputRect(&textRect);
++    }
++    beginTextInput();
++}
++
+ void endTextInput()
+ {
++    SDL_Rect none = { 0, 0, 0, 0 };
++    SDL_SetTextInputRect(&none);
+     SDL_StopTextInput();
+ }
+ 
+diff --git a/src/input.h b/src/input.h
+index 7520a61..c6d8e4b 100644
+--- a/src/input.h
++++ b/src/input.h
+@@ -40,6 +40,7 @@ void _GNW95_clear_time_stamps();
+ void _GNW95_lost_focus();
+ 
+ void beginTextInput();
++void beginTextInput(int win, int x, int y, int width, int height);
+ void endTextInput();
+ 
+ } // namespace fallout
+diff --git a/src/inventory.cc b/src/inventory.cc
+index 61631e6..50f5011 100644
+--- a/src/inventory.cc
++++ b/src/inventory.cc
+@@ -23,6 +23,7 @@
+ #include "dialog.h"
+ #include "display_monitor.h"
+ #include "draw.h"
++#include "font_manager.h"
+ #include "game.h"
+ #include "game_dialog.h"
+ #include "game_mouse.h"
+@@ -2535,7 +2536,7 @@ static void _display_target_inventory(int stackOffset, int dragSlotIndex, Invent
+ static void _display_inventory_info(Object* item, int quantity, unsigned char* dest, int pitch, bool isDragged)
+ {
+     int oldFont = fontGetCurrent();
+-    fontSetCurrent(101);
++    fontSetCurrent(interfaceFontGetMedium());
+ 
+     char formattedText[12];
+ 
+diff --git a/src/text_object.cc b/src/text_object.cc
+index df6274d..dda649d 100644
+--- a/src/text_object.cc
++++ b/src/text_object.cc
+@@ -12,6 +12,7 @@
+ #include "object.h"
+ #include "settings.h"
+ #include "svga.h"
++#include "font_manager.h"
+ #include "text_font.h"
+ #include "tile.h"
+ #include "word_wrap.h"
+@@ -194,7 +195,7 @@ int textObjectAdd(Object* object, char* string, int font, ColorWithFlags color,
+     memset(textObject, 0, sizeof(*textObject));
+ 
+     int oldFont = fontGetCurrent();
+-    fontSetCurrent(font);
++    fontSetCurrent(font == 101 ? interfaceFontGetLarge() : font);
+ 
+     short beginnings[WORD_WRAP_MAX_COUNT];
+     short count;
